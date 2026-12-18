@@ -1,27 +1,61 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d15"><title>ТН — генератор заставок</title><link rel="stylesheet" href="style.css"></head>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d15">
+<meta name="description" content="Создание телевизионных заставок ТН с редактируемыми надписями и экспортом MP4.">
+<title>ТН — генератор заставок</title>
+<link rel="stylesheet" href="style.css">
+</head>
 <body>
-<header><a class="brand" href="./"><span class="logo">ТН</span><span><b>ТН INTRO STUDIO</b><small>генератор телевизионных заставок</small></span></a><span class="local"><i></i> всё работает в браузере</span></header>
+<header>
+  <a class="brand" href="./">
+    <span class="logo">ТН</span>
+    <span><b>ТН INTRO STUDIO</b><small>генератор телевизионных заставок</small></span>
+  </a>
+  <span class="local"><i></i> всё работает в браузере</span>
+</header>
 <main>
 <aside class="editor">
- <div class="section-title">РЕДАКТОР</div><h1>Текст заставки</h1>
- <label>Верхняя надпись<input id="topText" value="теледрочерские" maxlength="60"></label>
- <label>Главный заголовок<input id="mainText" value="НОВОСТИ" maxlength="36"></label>
- <label>Нижняя плашка<input id="bottomText" value="Итоговый выпуск" maxlength="60"></label>
- <label class="check"><input type="checkbox" id="showBottom" checked> показывать нижнюю плашку</label>
- <div class="separator"></div><div class="section-title">ОФОРМЛЕНИЕ</div>
- <label>Шрифт<select id="font"><option value="Avenir Next, Avenir, Arial, sans-serif">Avenir / Avenir Next</option><option value="Arial, sans-serif">Arial</option><option value="Montserrat, Arial, sans-serif">Montserrat</option><option value="Trebuchet MS, sans-serif">Trebuchet MS</option></select></label>
- <label>Размер верхнего текста <output id="topSizeVal">34</output><input type="range" id="topSize" min="18" max="64" value="34"></label>
- <label>Размер заголовка <output id="mainSizeVal">104</output><input type="range" id="mainSize" min="48" max="160" value="104"></label>
- <label>Размер нижнего текста <output id="bottomSizeVal">30</output><input type="range" id="bottomSize" min="16" max="64" value="30"></label>
- <label>Длительность ролика <output id="durationVal">10</output> сек.<input type="range" id="duration" min="5" max="20" value="10"></label>
- <div class="separator"></div><div class="section-title">ЭКСПОРТ</div>
- <button id="preview" class="secondary">↻ Перезапустить предпросмотр</button><button id="export" class="primary">СОЗДАТЬ MP4</button>
- <div id="status" class="status">Готово. Меняй текст — предпросмотр обновится автоматически.</div>
- <p class="hint">Первый экспорт загрузит FFmpeg из CDN. Это может занять некоторое время. MP4 формируется локально в браузере.</p>
+  <div class="section-title">РЕДАКТОР</div>
+  <h1>Текст заставки</h1>
+  <label>Верхняя надпись<input id="topText" value="теледрочерские" maxlength="60" autocomplete="off"></label>
+  <label>Главное слово<input id="mainText" value="НОВОСТИ" maxlength="36" autocomplete="off"></label>
+  <label>Нижняя надпись<input id="bottomText" value="Итоговый выпуск" maxlength="60" autocomplete="off"></label>
+  <label class="check"><input type="checkbox" id="showBottom" checked> показывать нижнюю надпись</label>
+  <div class="separator"></div>
+  <div class="section-title">ОФОРМЛЕНИЕ</div>
+  <label>Шрифт
+    <select id="font">
+      <option value="Avenir Next, Avenir, Arial, sans-serif">Avenir / Avenir Next</option>
+      <option value="Arial, sans-serif">Arial</option>
+      <option value="Montserrat, Arial, sans-serif">Montserrat</option>
+      <option value="Trebuchet MS, sans-serif">Trebuchet MS</option>
+    </select>
+  </label>
+  <label>Размер верхнего текста <output id="topSizeVal">34</output><input type="range" id="topSize" min="18" max="64" value="34"></label>
+  <label>Размер главного слова <output id="mainSizeVal">104</output><input type="range" id="mainSize" min="48" max="160" value="104"></label>
+  <label>Размер нижнего текста <output id="bottomSizeVal">30</output><input type="range" id="bottomSize" min="16" max="64" value="30"></label>
+  <label>Длительность ролика <output id="durationVal">18.4</output> сек.<input type="range" id="duration" min="5" max="25" step="0.2" value="18.4"></label>
+  <div class="separator"></div>
+  <div class="section-title">ЭКСПОРТ</div>
+  <button id="preview" class="secondary" type="button">↻ Перезапустить предпросмотр</button>
+  <button id="export" class="primary" type="button">СОЗДАТЬ MP4</button>
+  <div id="status" class="status">Готово. Меняй текст — предпросмотр обновится автоматически.</div>
+  <p class="hint">Первый экспорт загрузит FFmpeg из CDN. Экспорт выполняется прямо в браузере. Avenir будет доступен, если он установлен на устройстве.</p>
 </aside>
-<section class="stage"><div class="stage-head"><div><div class="section-title">LIVE PREVIEW</div><h2>Предпросмотр заставки</h2></div><span class="resolution">FULL HD · 16:9</span></div>
- <div class="preview-wrap"><canvas id="previewCanvas" width="1920" height="1080"></canvas></div><div class="stage-foot"><span>Фон без встроенного текста</span><span id="clock">00:00 / 00:10</span></div>
- <details><summary>Оригинал для сравнения</summary><video controls muted playsinline preload="metadata" src="assets/original-reference.mp4"></video></details>
+<section class="stage">
+  <div class="stage-head">
+    <div><div class="section-title">LIVE PREVIEW</div><h2>Предпросмотр заставки</h2></div>
+    <span class="resolution">FULL HD · 16:9</span>
+  </div>
+  <div class="preview-wrap"><canvas id="previewCanvas" width="1920" height="1080"></canvas></div>
+  <div class="stage-foot"><span>Оригинальный движущийся фон · пустая стеклянная плашка</span><span id="clock">00:00 / 00:18</span></div>
+  <video id="backgroundVideo" muted playsinline preload="auto"></video>
 </section>
-</main><footer><span>ТН INTRO STUDIO</span><span>GitHub Pages · статический сайт</span></footer><script type="module" src="app.js"></script></body></html>
+</main>
+<footer><span>ТН INTRO STUDIO</span><span>GitHub Pages · статический сайт</span></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
