@@ -187,7 +187,7 @@ async function loadBackgroundVideo() {
   video.src = 'assets/tn-clean-intro.mp4';
   await new Promise((resolve,reject) => {
     video.addEventListener('loadeddata',resolve,{once:true});
-    video.addEventListener('error',() => reject(new Error('Файл assets/tn-clean-intro.mp4 ещё не добавлен.')),{once:true});
+    video.addEventListener('error',() => reject(new Error('Файл assets/tn-clean-intro.mp4 найден, но браузер не смог открыть его. Проверь, что загружен настоящий MP4, а не пустой файл.')),{once:true});
     video.load();
   });
   videoAvailable = true;
@@ -198,7 +198,7 @@ async function loadBackgroundVideo() {
 loadBackgroundVideo().catch(error => {
   console.warn(error);
   if (fallbackBackground.complete && fallbackBackground.naturalWidth) {
-    setStatus('Предпросмотр использует статичный фон. Добавь assets/tn-clean-intro.mp4 для анимированного фона.');
+    setStatus('Видео не загрузилось: ' + error.message);
     draw(12);
   } else {
     setStatus('Не удалось загрузить фон заставки.');
