@@ -183,17 +183,63 @@ $('export').addEventListener('click', async () => {
 video.loop = false;
 video.muted = true;
 async function loadBackgroundVideo() {
-  setStatus('Загружаю фоновое видео…');
-  video.src = 'assets/tn_clean_intro_v2_upload.mp4';
-  await new Promise((resolve,reject) => {
-    video.addEventListener('loadeddata',resolve,{once:true});
-    video.addEventListener('error',() => reject(new Error('Файл assets/tn_clean_intro_v2_upload.mp4 найден, но браузер не смог открыть его. Проверь, что загружен настоящий MP4, а не пустой файл.')),{once:true});
+  const path = new URL('assets/tn_clean_intro_v2_upload.mp4', document.baseURI);
+  path.searchParams.set('v', '20261219-2');
+  setStatus('Проверяю доступность видео на GitHub Pages…');
+
+  const response = await fetch(path.href, { cache: 'no-store' });
+  if (!response.ok) {
+    throw new Error('GitHub Pages вернул HTTP ' + response.status +
+      ' при загрузке ' + path.pathname);
+  }
+
+  const sourceBlob = await response.blob();
+  if (sourceBlob.size < 100000) {
+    throw new Error('Сервер отдал только ' + sourceBlob.size +
+      ' байт вместо полноценного MP4.');
+  }
+
+  // Force the correct media MIME type instead of relying on the host's header.
+  const mediaBlob = new Blob([sourceBlob], { type: 'video/mp4' });
+  const objectUrl = URL.createObjectURL(mediaBlob);
+  video.preload = 'auto';
+  video.muted = true;
+  video.playsInline = true;
+  video.src = objectUrl;
+
+  await new Promise((resolve, reject) => {
+    const cleanup = () => {
+      video.removeEventListener('loadeddata', onLoaded);
+      video.removeEventListener('error', onError);
+    };
+    const onLoaded = () => { cleanup(); resolve(); };
+    const onError = () => {
+      const mediaError = video.error;
+      cleanup();
+      reject(new Error('Файл получен (' + sourceBlob.size.toLocaleString('ru-RU') +
+        ' байт), но браузер не смог декодировать MP4. Код ошибки: ' +
+        (mediaError?.code ?? 'неизвестен') + '.'));
+    };
+    video.addEventListener('loadeddata', onLoaded);
+    video.addEventListener('error', onError);
     video.load();
   });
+
   videoAvailable = true;
   duration = Math.min(25, video.duration || 18.4);
-  $('duration').value = duration; updateControls(); await video.play();
-  setStatus('Готово. Меняй тексты и проверяй предпросмотр.');
+  $('duration').value = duration;
+  updateControls();
+
+  // Autoplay may be blocked by browser policy; the media can still be previewed
+  // with the restart control.
+  try {
+    await video.play();
+  } catch (_) {
+    setStatus('Видео загружено. Нажми «Перезапустить предпросмотр».');
+    return;
+  }
+  setStatus('Видео загружено (' + (sourceBlob.size / 1048576).toFixed(2) +
+    ' МБ). Меняй тексты и проверяй предпросмотр.');
 }
 loadBackgroundVideo().catch(error => {
   console.warn(error);
