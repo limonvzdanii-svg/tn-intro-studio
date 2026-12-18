@@ -126,9 +126,13 @@ async function loadFFmpeg() {
   ffmpeg.on('log', ({message}) => {
     if (message && /frame=|time=|Error/i.test(message)) setStatus(message.slice(-120));
   });
+  const coreBase = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist';
+  const sameOriginWorker = new URL('assets/ffmpeg/worker.js', document.baseURI).href;
+
   await ffmpeg.load({
-    coreURL: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js',
-    wasmURL: 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm'
+    coreURL: coreBase + '/umd/ffmpeg-core.js',
+    wasmURL: coreBase + '/esm/ffmpeg-core.wasm',
+    classWorkerURL: sameOriginWorker
   });
   return ffmpeg;
 }
