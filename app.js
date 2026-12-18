@@ -135,7 +135,7 @@ async function loadFFmpeg() {
 
 $('export').addEventListener('click', async () => {
   if (busy) return;
-  if (!videoAvailable) { setStatus('Для MP4-экспорта добавь assets/tn_clean_intro_v2.mp4 в репозиторий.'); return; }
+  if (!videoAvailable) { setStatus('Для MP4-экспорта добавь assets/tn_clean_intro_v2_upload.mp4 в репозиторий.'); return; }
   busy = true; exporting = true; cancelAnimationFrame(previewRAF); $('export').disabled = true;
   let stream = null;
   try {
@@ -184,10 +184,10 @@ video.loop = false;
 video.muted = true;
 async function loadBackgroundVideo() {
   setStatus('Загружаю фоновое видео…');
-  video.src = 'assets/tn_clean_intro_v2.mp4';
+  video.src = 'assets/tn_clean_intro_v2_upload.mp4';
   await new Promise((resolve,reject) => {
     video.addEventListener('loadeddata',resolve,{once:true});
-    video.addEventListener('error',() => reject(new Error('Файл assets/tn_clean_intro_v2.mp4 найден, но браузер не смог открыть его. Проверь, что загружен настоящий MP4, а не пустой файл.')),{once:true});
+    video.addEventListener('error',() => reject(new Error('Файл assets/tn_clean_intro_v2_upload.mp4 найден, но браузер не смог открыть его. Проверь, что загружен настоящий MP4, а не пустой файл.')),{once:true});
     video.load();
   });
   videoAvailable = true;
