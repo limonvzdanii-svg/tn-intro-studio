@@ -182,9 +182,9 @@ function syncTransport() {
   if (!scrubbing) seek.value = String(shownTime);
   position.textContent = formatMediaTime(shownTime);
   total.textContent = formatMediaTime(mediaDuration || duration);
-  seek.disabled = !videoAvailable || !mediaDuration;
-  playButton.disabled = !videoAvailable;
-  restartButton.disabled = !videoAvailable;
+  seek.disabled = !videoAvailable || !mediaDuration || exporting;
+  playButton.disabled = !videoAvailable || exporting;
+  restartButton.disabled = !videoAvailable || exporting;
   playButton.textContent = video.paused ? '▶ Продолжить' : 'Ⅱ Пауза';
 }
 
