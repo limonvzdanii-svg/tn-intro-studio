@@ -317,11 +317,11 @@ async function exportFastMp4(exportDuration) {
   const media = await import('https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/+esm');
   const {
     Input, MP4, UrlSource, VideoSampleSink,
-    Output, Mp4OutputFormat, BufferTarget, CanvasSource
+    Output, Mp4OutputFormat, BufferTarget, CanvasSource, Quality
   } = media;
 
   if (![Input, MP4, UrlSource, VideoSampleSink, Output,
-        Mp4OutputFormat, BufferTarget, CanvasSource].every(Boolean)) {
+        Mp4OutputFormat, BufferTarget, CanvasSource, Quality].every(Boolean)) {
     throw new Error('Не удалось загрузить Mediabunny.');
   }
 
@@ -332,8 +332,7 @@ async function exportFastMp4(exportDuration) {
   let outputFinalized = false;
 
   try {
-    const sourceUrl = new URL('assets/tn_clean_intro_v2_upload.mp4', document.baseURI);
-    sourceUrl.searchParams.set('v', '20261220-8');
+    const sourceUrl = video.currentSrc || new URL('assets/tn_clean_intro_v2_upload.mp4', document.baseURI).href;
 
     input = new Input({
       formats: [MP4],
@@ -360,7 +359,7 @@ async function exportFastMp4(exportDuration) {
 
     videoSource = new CanvasSource(canvas, {
       codec: 'avc',
-      bitrate: 8_000_000,
+      quality: new Quality({ bitrate: 8_000_000 }),
       keyFrameInterval: 2,
       hardwareAcceleration: 'prefer-hardware'
     });
