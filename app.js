@@ -176,6 +176,7 @@ $('export').addEventListener('click', async () => {
   busy = true; exporting = true; cancelAnimationFrame(previewRAF); $('export').disabled = true;
   let stream = null;
   try {
+    await document.fonts.ready;
     const engine = await loadFFmpeg();
     duration = Number($('duration').value);
     video.pause(); video.currentTime = 0; await video.play();
