@@ -4,7 +4,7 @@ const ctx = canvas.getContext('2d');
 const video = $('backgroundVideo');
 const fallbackBackground = new Image();
 const W = canvas.width, H = canvas.height;
-let ffmpeg = null, fetchFileFn = null, busy = false, exporting = false, previewRAF = 0, videoAvailable = false;
+let ffmpeg = null, fetchFileFn = null, activeExportStream = null, busy = false, exporting = false, previewRAF = 0, videoAvailable = false;
 let duration = 18.4;
 let scrubbing = false, resumeAfterScrub = false, seekFrame = 0, pendingSeekTime = 0;
 let lastPreviewRenderTime = -1, forceRedraw = true;
@@ -345,7 +345,8 @@ async function exportFastMp4(exportDuration) {
     if (!track) throw new Error('В исходном MP4 не найдена видеодорожка.');
 
     const firstTimestamp = await track.getFirstTimestamp();
-    const sourceDuration = await track.computeDuration();
+    const sourceEndTimestamp = await track.computeDuration();
+    const sourceDuration = Math.max(0, sourceEndTimestamp - firstTimestamp);
     const clipDuration = Math.min(exportDuration, sourceDuration);
     if (!Number.isFinite(clipDuration) || clipDuration <= 0) {
       throw new Error('Не удалось определить длительность исходного видео.');
@@ -364,13 +365,15 @@ async function exportFastMp4(exportDuration) {
       hardwareAcceleration: 'prefer-hardware'
     });
 
-    output.addVideoTrack(videoSource, { frameRate: 25 });
+    output.addVideoTrack(videoSource);
     await output.start();
     outputStarted = true;
 
-    const sink = new VideoSampleSink(track);
+    const sink = new VideoSampleSink(track, {
+      hardwareAcceleration: 'prefer-hardware',
+      optimizeForLatency: true
+    });
     const endTimestamp = firstTimestamp + clipDuration;
-    const estimatedFrames = Math.max(1, Math.ceil(clipDuration * 25));
     let frameCount = 0;
     const startedAt = performance.now();
 
@@ -406,7 +409,7 @@ async function exportFastMp4(exportDuration) {
 
       frameCount++;
       if (frameCount === 1 || frameCount % 10 === 0) {
-        const percent = Math.min(99, Math.round(frameCount / estimatedFrames * 100));
+        const percent = Math.min(99, Math.round(frameTime / clipDuration * 100));
         const elapsed = ((performance.now() - startedAt) / 1000).toFixed(1);
         setStatus('Быстрый экспорт: ' + percent + '% · ' +
           frameCount + ' кадров · ' + elapsed + ' с');
@@ -474,6 +477,7 @@ async function exportRealtimeFallback(exportDuration) {
   ) || '';
 
   stream = canvas.captureStream(25);
+  activeExportStream = stream;
   let recorder;
 
   try {
@@ -596,7 +600,7 @@ $('export').addEventListener('click', async () => {
       const result = await exportFastMp4(duration);
       const totalElapsed = ((performance.now() - fastStart) / 1000).toFixed(1);
       setStatus('Готово за ' + totalElapsed + ' с · ' +
-        result.frameCount + ' кадров · аппаратно-ускоренный WebCodecs H.264.');
+        result.frameCount + ' кадров · быстрый офлайн WebCodecs H.264.');
     } catch (fastError) {
       console.warn('Fast WebCodecs export failed; using compatibility fallback.', fastError);
       setStatus('Быстрый режим недоступен. Переключаюсь на совместимый экспорт…');
@@ -609,6 +613,10 @@ $('export').addEventListener('click', async () => {
   } finally {
     video.pause();
     video.currentTime = 0;
+    if (activeExportStream) {
+      activeExportStream.getTracks().forEach(track => track.stop());
+      activeExportStream = null;
+    }
     exporting = false;
     busy = false;
     $('export').disabled = false;
