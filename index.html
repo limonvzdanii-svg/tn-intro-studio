@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#090d15">
 <meta name="description" content="Создание телевизионных заставок ТН с редактируемыми надписями и экспортом MP4.">
 <title>ТН — генератор заставок</title>
-<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
@@ -28,15 +28,15 @@
   <div class="section-title">ОФОРМЛЕНИЕ</div>
   <label>Шрифт
     <select id="font">
-      <option value="Avenir Next, Avenir, Arial, sans-serif">Avenir / Avenir Next</option>
+      <option value="&quot;Avenir Next&quot;, Avenir, Manrope, Arial, sans-serif">Avenir Next / Manrope</option>
       <option value="Arial, sans-serif">Arial</option>
-      <option value="Montserrat, Arial, sans-serif">Montserrat</option>
+      <option value="Manrope, Arial, sans-serif">Manrope</option>\n      <option value="Montserrat, Arial, sans-serif">Montserrat</option>
       <option value="Trebuchet MS, sans-serif">Trebuchet MS</option>
     </select>
   </label>
-  <label>Размер верхнего текста <output id="topSizeVal">34</output><input type="range" id="topSize" min="18" max="64" value="34"></label>
-  <label>Размер главного слова <output id="mainSizeVal">104</output><input type="range" id="mainSize" min="48" max="160" value="104"></label>
-  <label>Размер нижнего текста <output id="bottomSizeVal">30</output><input type="range" id="bottomSize" min="16" max="64" value="30"></label>
+  <label>Размер верхнего текста <output id="topSizeVal">52</output><input type="range" id="topSize" min="28" max="72" value="52"></label>
+  <label>Размер главного слова <output id="mainSizeVal">108</output><input type="range" id="mainSize" min="64" max="160" value="108"></label>
+  <label>Размер нижнего текста <output id="bottomSizeVal">50</output><input type="range" id="bottomSize" min="24" max="68" value="50"></label>
   <label>Длительность ролика <output id="durationVal">18.4</output> сек.<input type="range" id="duration" min="5" max="25" step="0.2" value="18.4"></label>
   <div class="separator"></div>
   <div class="section-title">ЭКСПОРТ</div>
@@ -56,6 +56,6 @@
 </section>
 </main>
 <footer><span>ТН INTRO STUDIO</span><span>GitHub Pages · статический сайт</span></footer>
-<script type="module" src="app.js?v=20261219-3"></script>
+<script type="module" src="app.js?v=20261219-4"></script>
 </body>
 </html>
