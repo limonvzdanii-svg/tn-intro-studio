@@ -50,7 +50,7 @@
   <button id="preview" class="secondary" type="button">↻ Перезапустить предпросмотр</button>
   <button id="export" class="primary" type="button">СОЗДАТЬ MP4</button>
   <div id="status" class="status">Готово. Меняй текст — предпросмотр обновится автоматически.</div>
-  <p class="hint">Если браузер поддерживает прямую запись MP4, экспорт проходит без FFmpeg. В остальных браузерах FFmpeg загружается одновременно с записью. Начертания: Avenir Next Medium / Heavy / Ultra Light; если Avenir Next отсутствует, используется Manrope 500 / 800 / 200. Размеры и ширина трёх исходных надписей откалиброваны по кадру 14,00 с оригинального видео.</p>
+  <p class="hint">Экспорт использует офлайн-декодирование и WebCodecs H.264: кадры обрабатываются быстрее реального времени. Если WebCodecs недоступен, включается совместимый резервный экспорт. Начертания: Avenir Next Medium / Heavy / Ultra Light; если Avenir Next отсутствует, используется Manrope 500 / 800 / 200. Размеры и ширина трёх исходных надписей откалиброваны по кадру 14,00 с оригинального видео.</p>
 </aside>
 <section class="stage">
   <div class="stage-head">
@@ -72,6 +72,6 @@
 </section>
 </main>
 <footer><span>ТН INTRO STUDIO</span><span>GitHub Pages · статический сайт</span></footer>
-<script type="module" src="app.js?v=20261220-7"></script>
+<script type="module" src="app.js?v=20261220-8"></script>
 </body>
 </html>
