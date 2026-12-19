@@ -308,52 +308,169 @@ async function loadFFmpeg() {
 
 $('export').addEventListener('click', async () => {
   if (busy) return;
-  if (!videoAvailable) { setStatus('Для MP4-экспорта добавь assets/tn_clean_intro_v2_upload.mp4 в репозиторий.'); return; }
-  busy = true; exporting = true; cancelAnimationFrame(previewRAF); $('export').disabled = true;
+  if (!videoAvailable) {
+    setStatus('Фоновое видео ещё не готово к экспорту.');
+    return;
+  }
+
+  busy = true;
+  exporting = true;
+  cancelAnimationFrame(previewRAF);
+  $('export').disabled = true;
+  $('playPause').disabled = true;
+  $('seekBar').disabled = true;
+  $('restartPreview').disabled = true;
+
   let stream = null;
+  let ffmpegPromise = null;
+
   try {
     await document.fonts.ready;
-    const engine = await loadFFmpeg();
     duration = Number($('duration').value);
-    video.pause(); video.currentTime = 0; await video.play();
-    stream = canvas.captureStream(30);
-    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
-    const recorder = new MediaRecorder(stream, {mimeType:mime, videoBitsPerSecond:10000000});
+
+    // Prefer a browser-native MP4 recorder to avoid WebM -> MP4 transcoding.
+    const mp4Types = [
+      'video/mp4;codecs="avc1.42E01E"',
+      'video/mp4;codecs=avc1.42E01E',
+      'video/mp4'
+    ];
+    let outputMime = mp4Types.find(type =>
+      MediaRecorder.isTypeSupported(type)
+    ) || '';
+
+    // VP8 is usually faster to encode than VP9. It is only an intermediate
+    // format for browsers which cannot record MP4 natively.
+    const webmTypes = [
+      'video/webm;codecs=vp8',
+      'video/webm'
+    ];
+    const fallbackMime = webmTypes.find(type =>
+      MediaRecorder.isTypeSupported(type)
+    ) || '';
+
+    stream = canvas.captureStream(25);
+    let recorder;
+
+    try {
+      if (!outputMime) throw new Error('Native MP4 recording is not supported.');
+      recorder = new MediaRecorder(stream, {
+        mimeType: outputMime,
+        videoBitsPerSecond: 8000000
+      });
+    } catch (nativeError) {
+      if (!fallbackMime) throw new Error('Браузер не поддерживает ни прямой MP4, ни WebM-запись.');
+      outputMime = fallbackMime;
+      recorder = new MediaRecorder(stream, {
+        mimeType: outputMime,
+        videoBitsPerSecond: 8000000
+      });
+      // Start loading the converter while the real-time recording is running.
+      ffmpegPromise = loadFFmpeg();
+      setStatus('Записываю видео; MP4-конвертер загружается параллельно…');
+    }
+
     const chunks = [];
-    recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    const stopped = new Promise((resolve,reject) => {
-      recorder.onstop = resolve; recorder.onerror = () => reject(new Error('Ошибка записи видео.'));
+    recorder.ondataavailable = event => {
+      if (event.data && event.data.size) chunks.push(event.data);
+    };
+    const stopped = new Promise((resolve, reject) => {
+      recorder.onstop = resolve;
+      recorder.onerror = () => reject(new Error('Ошибка записи видео.'));
     });
-    recorder.start(250); setStatus('Записываю заставку…');
-    const began = performance.now();
+
+    video.pause();
+    video.currentTime = 0;
+    await video.play();
+
+    recorder.start(500);
+    if (!ffmpegPromise) setStatus('Записываю MP4 напрямую…');
+    else setStatus('Записываю видео; подготовка MP4 идёт параллельно…');
+
+    const startedAt = performance.now();
+    const frameInterval = 1000 / 25;
+    let lastDrawAt = -frameInterval;
+
     await new Promise(resolve => {
-      const frame = () => {
-        const elapsed = Math.min(duration, (performance.now()-began)/1000);
-        draw(elapsed);
-        if (elapsed >= duration || video.ended) { recorder.stop(); video.pause(); resolve(); }
-        else requestAnimationFrame(frame);
+      const render = now => {
+        if (!exporting) {
+          if (recorder.state === 'recording') recorder.stop();
+          resolve();
+          return;
+        }
+
+        const elapsed = Math.min(duration, (now - startedAt) / 1000);
+        if (now - lastDrawAt >= frameInterval || elapsed >= duration) {
+          draw(elapsed);
+          lastDrawAt = now;
+        }
+
+        if (elapsed >= duration || video.ended) {
+          if (recorder.state === 'recording') recorder.stop();
+          video.pause();
+          resolve();
+        } else {
+          requestAnimationFrame(render);
+        }
       };
-      requestAnimationFrame(frame);
+      requestAnimationFrame(render);
     });
+
     await stopped;
-    setStatus('Конвертирую запись в MP4…');
-    await engine.writeFile('tn-intro.webm', await fetchFileFn(new Blob(chunks,{type:mime})));
-    await engine.exec(['-i','tn-intro.webm','-an','-c:v','libx264','-preset','ultrafast','-crf','20','-pix_fmt','yuv420p','-movflags','+faststart','tn-intro.mp4']);
-    const data = await engine.readFile('tn-intro.mp4');
-    const url = URL.createObjectURL(new Blob([data.buffer],{type:'video/mp4'}));
-    const a = document.createElement('a'); a.href = url; a.download = 'tn-intro.mp4'; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    setStatus('Готово! Сохранён файл tn-intro.mp4.');
+    const recordedBlob = new Blob(chunks, { type: outputMime });
+
+    if (outputMime.startsWith('video/mp4')) {
+      // Direct MP4: no WASM, no re-encoding, download the recorder output.
+      const url = URL.createObjectURL(recordedBlob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'tn-intro.mp4';
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setStatus('Готово! MP4 создан напрямую без перекодирования.');
+    } else {
+      setStatus('Запись завершена. Финализирую MP4…');
+      const engine = await ffmpegPromise;
+      await engine.writeFile('tn-intro.webm', await fetchFileFn(recordedBlob));
+      await engine.exec([
+        '-i', 'tn-intro.webm',
+        '-an',
+        '-c:v', 'libx264',
+        '-preset', 'ultrafast',
+        '-tune', 'fastdecode',
+        '-crf', '22',
+        '-threads', '0',
+        '-pix_fmt', 'yuv420p',
+        '-movflags', '+faststart',
+        'tn-intro.mp4'
+      ]);
+      const data = await engine.readFile('tn-intro.mp4');
+      const url = URL.createObjectURL(new Blob([data.buffer], { type: 'video/mp4' }));
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'tn-intro.mp4';
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setStatus('Готово! MP4 создан через ускоренный конвертер.');
+    }
   } catch (error) {
-    console.error(error); setStatus('Ошибка экспорта: ' + (error?.message || error));
+    console.error(error);
+    setStatus('Ошибка экспорта: ' + (error?.message || error));
   } finally {
     if (stream) stream.getTracks().forEach(track => track.stop());
-    video.pause(); video.currentTime = 0; exporting = false; busy = false;
-    $('export').disabled = false; forceRedraw = true; previewRAF = requestAnimationFrame(previewLoop);
+    video.pause();
+    video.currentTime = 0;
+    exporting = false;
+    busy = false;
+    $('export').disabled = false;
+    $('playPause').disabled = !videoAvailable;
+    $('seekBar').disabled = !videoAvailable;
+    $('restartPreview').disabled = !videoAvailable;
+    forceRedraw = true;
+    previewRAF = requestAnimationFrame(previewLoop);
+    syncTransport();
     try { await video.play(); } catch (_) {}
   }
 });
-
 video.loop = false;
 video.muted = true;
 async function loadBackgroundVideo() {
