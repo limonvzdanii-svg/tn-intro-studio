@@ -53,7 +53,7 @@ function draw(seconds = videoAvailable ? (video.currentTime || 0) : 12) {
   // The main outlined title enters first, like the original intro.
   const mainProgress = easeOut((seconds - 9.55) / 0.82);
   // Upper and lower captions follow shortly afterwards.
-  const captionProgress = easeOut((seconds - 10.25) / 0.82);
+  const captionProgress = easeOut((seconds - 10.55) / 0.90);
 
   if (mainProgress > 0 && main) {
     const size = Number($('mainSize').value);
@@ -102,7 +102,7 @@ function draw(seconds = videoAvailable ? (video.currentTime || 0) : 12) {
       const size = Number($('bottomSize').value);
       const scaleX = fitText(bottom, '300', size, 1.1, 1400);
       ctx.save();
-      ctx.translate(W / 2, 674 + (1 - captionProgress) * 13);
+      ctx.translate(W / 2, 662 + (1 - captionProgress) * 13);
       ctx.scale(scaleX, 1);
       ctx.font = '300 ' + size + 'px ' + fontFamily();
       setTracking(1.1);
