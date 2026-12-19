@@ -57,7 +57,7 @@ function draw(seconds = videoAvailable ? (video.currentTime || 0) : 12) {
 
   if (mainProgress > 0 && main) {
     const size = Number($('mainSize').value);
-    const scaleX = fitText(main, '800', size, 1.5, 590);
+    const scaleX = fitText(main, '800', size, 1.5, 550);
 
     ctx.save();
     ctx.globalAlpha = mainProgress;
@@ -66,15 +66,15 @@ function draw(seconds = videoAvailable ? (video.currentTime || 0) : 12) {
     ctx.rect(650, 492, 620 * mainProgress, 104);
     ctx.clip();
 
-    ctx.translate(W / 2, 543 + (1 - mainProgress) * 7);
+    ctx.translate(W / 2, 541 + (1 - mainProgress) * 7);
     ctx.scale(scaleX * (0.985 + 0.015 * mainProgress), 1);
     ctx.font = '800 ' + size + 'px ' + fontFamily();
     setTracking(1.5);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(2.2, size * 0.025);
-    ctx.strokeStyle = 'rgba(255,255,255,.98)';
+    ctx.lineWidth = Math.max(2.2, size * 0.023);
+    ctx.strokeStyle = '#FFFFFF';
     ctx.strokeText(main, 0, 0, 590);
     ctx.restore();
   }
@@ -84,11 +84,11 @@ function draw(seconds = videoAvailable ? (video.currentTime || 0) : 12) {
     ctx.globalAlpha = captionProgress;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(255,255,255,.98)';
+    ctx.fillStyle = '#FFFFFF';
 
     if (top) {
       const size = Number($('topSize').value);
-      const scaleX = fitText(top, '500', size, 2.0, 1500);
+      const scaleX = fitText(top, '500', size, 2.0, 480);
       ctx.save();
       ctx.translate(W / 2, 432 + (1 - captionProgress) * 13);
       ctx.scale(scaleX, 1);
@@ -100,11 +100,11 @@ function draw(seconds = videoAvailable ? (video.currentTime || 0) : 12) {
 
     if ($('showBottom').checked && bottom) {
       const size = Number($('bottomSize').value);
-      const scaleX = fitText(bottom, '300', size, 1.1, 1400);
+      const scaleX = fitText(bottom, '200', size, 1.1, 410);
       ctx.save();
-      ctx.translate(W / 2, 662 + (1 - captionProgress) * 13);
+      ctx.translate(W / 2, 655 + (1 - captionProgress) * 13);
       ctx.scale(scaleX, 1);
-      ctx.font = '300 ' + size + 'px ' + fontFamily();
+      ctx.font = '200 ' + size + 'px ' + fontFamily();
       setTracking(1.1);
       ctx.fillText(bottom, 0, 0, 1400);
       ctx.restore();
