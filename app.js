@@ -1,15 +1,12 @@
-import { FFmpeg } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js';
-import { fetchFile } from 'https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js';
-
 const $ = id => document.getElementById(id);
 const canvas = $('previewCanvas');
 const ctx = canvas.getContext('2d');
 const video = $('backgroundVideo');
 const fallbackBackground = new Image();
-fallbackBackground.src = 'assets/background.png';
 const W = canvas.width, H = canvas.height;
-let ffmpeg = null, busy = false, exporting = false, previewRAF = 0, videoAvailable = false;
+let ffmpeg = null, fetchFileFn = null, busy = false, exporting = false, previewRAF = 0, videoAvailable = false;
 let duration = 18.4;
+let lastPreviewRenderTime = -1, forceRedraw = true;
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
@@ -134,7 +131,14 @@ function updateClock(seconds) {
     ' / 00:' + String(Math.floor(duration)).padStart(2,'0');
 }
 function previewLoop() {
-  if (!exporting) { draw(); previewRAF = requestAnimationFrame(previewLoop); }
+  if (exporting) return;
+  const t = videoAvailable ? video.currentTime : 12;
+  if (forceRedraw || !videoAvailable || t !== lastPreviewRenderTime) {
+    draw(t);
+    lastPreviewRenderTime = t;
+    forceRedraw = false;
+  }
+  previewRAF = requestAnimationFrame(previewLoop);
 }
 function setStatus(message) { $('status').textContent = message; }
 function updateControls() {
@@ -143,6 +147,7 @@ function updateControls() {
   $('bottomSizeVal').textContent = $('bottomSize').value;
   $('durationVal').textContent = $('duration').value;
   duration = Number($('duration').value);
+  forceRedraw = true;
   draw();
 }
 
@@ -154,6 +159,8 @@ $('preview').addEventListener('click', async () => {
   catch (_) { setStatus('Предпросмотр ещё загружается.'); }
 });
 
+video.addEventListener('seeked', () => { forceRedraw = true; });
+video.addEventListener('loadeddata', () => { forceRedraw = true; });
 video.addEventListener('loadedmetadata', () => {
   duration = Math.min(25, video.duration || 18.4);
   $('duration').value = duration;
@@ -165,7 +172,14 @@ video.addEventListener('ended', async () => {
 
 async function loadFFmpeg() {
   if (ffmpeg) return ffmpeg;
-  setStatus('Загружаю FFmpeg для MP4-экспорта…');
+  setStatus('Загружаю инструменты MP4-экспорта…');
+
+  const [{ FFmpeg }, util] = await Promise.all([
+    import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js'),
+    import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/esm/index.js')
+  ]);
+  fetchFileFn = util.fetchFile;
+
   ffmpeg = new FFmpeg();
   ffmpeg.on('log', ({message}) => {
     if (message && /frame=|time=|Error/i.test(message)) setStatus(message.slice(-120));
@@ -212,7 +226,7 @@ $('export').addEventListener('click', async () => {
     });
     await stopped;
     setStatus('Конвертирую запись в MP4…');
-    await engine.writeFile('tn-intro.webm', await fetchFile(new Blob(chunks,{type:mime})));
+    await engine.writeFile('tn-intro.webm', await fetchFileFn(new Blob(chunks,{type:mime})));
     await engine.exec(['-i','tn-intro.webm','-an','-c:v','libx264','-preset','ultrafast','-crf','20','-pix_fmt','yuv420p','-movflags','+faststart','tn-intro.mp4']);
     const data = await engine.readFile('tn-intro.mp4');
     const url = URL.createObjectURL(new Blob([data.buffer],{type:'video/mp4'}));
@@ -224,7 +238,7 @@ $('export').addEventListener('click', async () => {
   } finally {
     if (stream) stream.getTracks().forEach(track => track.stop());
     video.pause(); video.currentTime = 0; exporting = false; busy = false;
-    $('export').disabled = false; previewRAF = requestAnimationFrame(previewLoop);
+    $('export').disabled = false; forceRedraw = true; previewRAF = requestAnimationFrame(previewLoop);
     try { await video.play(); } catch (_) {}
   }
 });
@@ -233,28 +247,13 @@ video.loop = false;
 video.muted = true;
 async function loadBackgroundVideo() {
   const path = new URL('assets/tn_clean_intro_v2_upload.mp4', document.baseURI);
-  path.searchParams.set('v', '20261219-2');
-  setStatus('Проверяю доступность видео на GitHub Pages…');
+  path.searchParams.set('v', '20261220-4');
 
-  const response = await fetch(path.href, { cache: 'no-store' });
-  if (!response.ok) {
-    throw new Error('GitHub Pages вернул HTTP ' + response.status +
-      ' при загрузке ' + path.pathname);
-  }
-
-  const sourceBlob = await response.blob();
-  if (sourceBlob.size < 100000) {
-    throw new Error('Сервер отдал только ' + sourceBlob.size +
-      ' байт вместо полноценного MP4.');
-  }
-
-  // Force the correct media MIME type instead of relying on the host's header.
-  const mediaBlob = new Blob([sourceBlob], { type: 'video/mp4' });
-  const objectUrl = URL.createObjectURL(mediaBlob);
-  video.preload = 'auto';
+  setStatus('Открываю фоновое видео…');
+  video.preload = 'metadata';
   video.muted = true;
   video.playsInline = true;
-  video.src = objectUrl;
+  video.src = path.href;
 
   await new Promise((resolve, reject) => {
     const cleanup = () => {
@@ -265,38 +264,34 @@ async function loadBackgroundVideo() {
     const onError = () => {
       const mediaError = video.error;
       cleanup();
-      reject(new Error('Файл получен (' + sourceBlob.size.toLocaleString('ru-RU') +
-        ' байт), но браузер не смог декодировать MP4. Код ошибки: ' +
+      reject(new Error('Не удалось прочитать фоновое MP4. Код браузера: ' +
         (mediaError?.code ?? 'неизвестен') + '.'));
     };
-    video.addEventListener('loadeddata', onLoaded);
-    video.addEventListener('error', onError);
+    video.addEventListener('loadeddata', onLoaded, { once: true });
+    video.addEventListener('error', onError, { once: true });
     video.load();
   });
 
   videoAvailable = true;
   duration = Math.min(25, video.duration || 18.4);
   $('duration').value = duration;
+  forceRedraw = true;
   updateControls();
 
-  // Autoplay may be blocked by browser policy; the media can still be previewed
-  // with the restart control.
+  // Muted autoplay usually works; if blocked, the preview button can start it.
   try {
     await video.play();
   } catch (_) {
-    setStatus('Видео загружено. Нажми «Перезапустить предпросмотр».');
+    setStatus('Фон загружен. Нажми «Перезапустить предпросмотр».');
     return;
   }
-  setStatus('Видео загружено (' + (sourceBlob.size / 1048576).toFixed(2) +
-    ' МБ). Меняй тексты и проверяй предпросмотр.');
+  setStatus('Фон готов. Меняй текст — предпросмотр обновляется по кадрам видео.');
 }
 loadBackgroundVideo().catch(error => {
   console.warn(error);
-  if (fallbackBackground.complete && fallbackBackground.naturalWidth) {
-    setStatus('Видео не загрузилось: ' + error.message);
-    draw(12);
-  } else {
-    setStatus('Не удалось загрузить фон заставки.');
-  }
+  setStatus('Видео не загрузилось: ' + error.message + ' Загружаю резервный фон…');
+  fallbackBackground.onload = () => { forceRedraw = true; draw(12); };
+  fallbackBackground.onerror = () => setStatus('Не удалось загрузить видео и резервный фон.');
+  fallbackBackground.src = 'assets/background.png';
 });
 previewRAF = requestAnimationFrame(previewLoop);
