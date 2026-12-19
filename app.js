@@ -19,20 +19,32 @@ function setTracking(px) {
   if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px';
 }
 
-function fitText(text, weight, size, tracking, maxWidth) {
+// Calibrate the three original phrases to their measured pixel widths.
+// Edited phrases keep their proportions and are only reduced when necessary.
+function textScale(text, weight, size, tracking, maxWidth, referenceText, referenceWidth) {
   ctx.font = weight + ' ' + size + 'px ' + fontFamily();
   setTracking(tracking);
-  const width = Math.max(1, ctx.measureText(text || ' ').width);
-  return Math.min(1, maxWidth / width);
+  const naturalWidth = Math.max(1, ctx.measureText(text || ' ').width);
+
+  if (text === referenceText && referenceWidth) {
+    return referenceWidth / naturalWidth;
+  }
+  return Math.min(1, maxWidth / naturalWidth);
+}
+
+// Centers the visible glyph ink, rather than the font's abstract em box.
+function visualBaseline(text, targetCenterY) {
+  const metrics = ctx.measureText(text || ' ');
+  const ascent = metrics.actualBoundingBoxAscent || 0;
+  const descent = metrics.actualBoundingBoxDescent || 0;
+  return targetCenterY + (ascent - descent) / 2;
 }
 
 /*
- * Typography tuned against the sharp reference frame:
- * - upper caption: Avenir Next Medium-like, centered at y≈432
- * - main word: heavy outlined uppercase, centered inside the baked-in glass plate
- * - lower caption: light/ultra-light, centered at y≈674
- *
- * No text glow or gaussian blur is applied: the original lettering is crisp.
+ * Measurements taken from the original 1920×1080 source at 14.00 seconds:
+ * upper caption ≈ 476 px wide; main outline ≈ 552 px; lower caption ≈ 408 px.
+ * Visible centers: top y≈439, main y≈543, bottom y≈657.
+ * Text is crisp white; the original has no Gaussian blur on the glyphs.
  */
 function draw(seconds = videoAvailable ? (video.currentTime || 0) : 12) {
   ctx.clearRect(0, 0, W, H);
@@ -50,32 +62,29 @@ function draw(seconds = videoAvailable ? (video.currentTime || 0) : 12) {
   const main = $('mainText').value.trim();
   const bottom = $('bottomText').value.trim();
 
-  // The main outlined title enters first, like the original intro.
   const mainProgress = easeOut((seconds - 9.55) / 0.82);
-  // Upper and lower captions follow shortly afterwards.
   const captionProgress = easeOut((seconds - 10.55) / 0.90);
 
   if (mainProgress > 0 && main) {
     const size = Number($('mainSize').value);
-    const scaleX = fitText(main, '800', size, 1.5, 550);
+    const scaleX = textScale(main, '800', size, 1.5, 552, 'НОВОСТИ', 552);
 
     ctx.save();
     ctx.globalAlpha = mainProgress;
     ctx.beginPath();
-    // Left-to-right reveal, matching the title's entrance between the moving panels.
     ctx.rect(650, 492, 620 * mainProgress, 104);
     ctx.clip();
 
-    ctx.translate(W / 2, 541 + (1 - mainProgress) * 7);
+    ctx.translate(W / 2, 543 + (1 - mainProgress) * 7);
     ctx.scale(scaleX * (0.985 + 0.015 * mainProgress), 1);
     ctx.font = '800 ' + size + 'px ' + fontFamily();
     setTracking(1.5);
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.textBaseline = 'alphabetic';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(2.2, size * 0.023);
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.strokeText(main, 0, 0, 590);
+    ctx.lineWidth = Math.max(2.0, size * 0.022);
+    ctx.strokeStyle = $('mainColor').value;
+    ctx.strokeText(main, 0, visualBaseline(main, 0));
     ctx.restore();
   }
 
@@ -83,37 +92,39 @@ function draw(seconds = videoAvailable ? (video.currentTime || 0) : 12) {
     ctx.save();
     ctx.globalAlpha = captionProgress;
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#FFFFFF';
+    ctx.textBaseline = 'alphabetic';
 
     if (top) {
       const size = Number($('topSize').value);
-      const scaleX = fitText(top, '500', size, 2.0, 480);
+      const scaleX = textScale(top, '500', size, 2.0, 476, 'теледрочерские', 476);
+
       ctx.save();
-      ctx.translate(W / 2, 432 + (1 - captionProgress) * 13);
+      ctx.translate(W / 2, 439 + (1 - captionProgress) * 13);
       ctx.scale(scaleX, 1);
       ctx.font = '500 ' + size + 'px ' + fontFamily();
       setTracking(2.0);
-      ctx.fillText(top, 0, 0, 1500);
+      ctx.fillStyle = $('topColor').value;
+      ctx.fillText(top, 0, visualBaseline(top, 0));
       ctx.restore();
     }
 
     if ($('showBottom').checked && bottom) {
       const size = Number($('bottomSize').value);
-      const scaleX = fitText(bottom, '200', size, 1.1, 410);
+      const scaleX = textScale(bottom, '200', size, 1.1, 408, 'Итоговый выпуск', 408);
+
       ctx.save();
-      ctx.translate(W / 2, 655 + (1 - captionProgress) * 13);
+      ctx.translate(W / 2, 657 + (1 - captionProgress) * 13);
       ctx.scale(scaleX, 1);
       ctx.font = '200 ' + size + 'px ' + fontFamily();
       setTracking(1.1);
-      ctx.fillText(bottom, 0, 0, 1400);
+      ctx.fillStyle = $('bottomColor').value;
+      ctx.fillText(bottom, 0, visualBaseline(bottom, 0));
       ctx.restore();
     }
 
     ctx.restore();
   }
 
-  // Reset tracking so later measurements and UI drawing start cleanly.
   setTracking(0);
   updateClock(seconds);
 }
@@ -135,7 +146,7 @@ function updateControls() {
   draw();
 }
 
-['topText','mainText','bottomText','showBottom','font','topSize','mainSize','bottomSize','duration']
+['topText','mainText','bottomText','showBottom','font','topSize','mainSize','bottomSize','topColor','mainColor','bottomColor','duration']
   .forEach(id => $(id).addEventListener('input', updateControls));
 
 $('preview').addEventListener('click', async () => {
