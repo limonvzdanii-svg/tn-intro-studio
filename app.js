@@ -6,6 +6,7 @@ const fallbackBackground = new Image();
 const W = canvas.width, H = canvas.height;
 let ffmpeg = null, fetchFileFn = null, busy = false, exporting = false, previewRAF = 0, videoAvailable = false;
 let duration = 18.4;
+let scrubbing = false, resumeAfterScrub = false, seekFrame = 0, pendingSeekTime = 0;
 let lastPreviewRenderTime = -1, forceRedraw = true;
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -159,6 +160,115 @@ $('preview').addEventListener('click', async () => {
   catch (_) { setStatus('Предпросмотр ещё загружается.'); }
 });
 
+function formatMediaTime(seconds) {
+  const safe = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
+  const whole = Math.floor(safe);
+  const minutes = Math.floor(whole / 60);
+  const remainder = whole % 60;
+  return String(minutes).padStart(2, '0') + ':' + String(remainder).padStart(2, '0');
+}
+
+function syncTransport() {
+  const seek = $('seekBar');
+  const position = $('positionTime');
+  const total = $('durationTime');
+  const playButton = $('playPause');
+  const restartButton = $('restartPreview');
+  if (!seek || !position || !total || !playButton || !restartButton) return;
+
+  const mediaDuration = Number.isFinite(video.duration) ? video.duration : 0;
+  const shownTime = scrubbing ? pendingSeekTime : (video.currentTime || 0);
+  seek.max = String(mediaDuration || 18.4);
+  if (!scrubbing) seek.value = String(shownTime);
+  position.textContent = formatMediaTime(shownTime);
+  total.textContent = formatMediaTime(mediaDuration || duration);
+  seek.disabled = !videoAvailable || !mediaDuration;
+  playButton.disabled = !videoAvailable;
+  restartButton.disabled = !videoAvailable;
+  playButton.textContent = video.paused ? '▶ Продолжить' : 'Ⅱ Пауза';
+}
+
+function beginScrub() {
+  if (!videoAvailable || scrubbing) return;
+  scrubbing = true;
+  resumeAfterScrub = !video.paused;
+  pendingSeekTime = video.currentTime || 0;
+  if (resumeAfterScrub) video.pause();
+  syncTransport();
+}
+
+function scheduleScrubSeek() {
+  pendingSeekTime = Math.max(0, Math.min(Number($('seekBar').value) || 0,
+    Number.isFinite(video.duration) ? video.duration : duration));
+  $('positionTime').textContent = formatMediaTime(pendingSeekTime);
+
+  if (seekFrame) return;
+  seekFrame = requestAnimationFrame(() => {
+    seekFrame = 0;
+    if (!scrubbing || !videoAvailable) return;
+    // fastSeek is designed for interactive scrubbing; exact position is set on release.
+    if (typeof video.fastSeek === 'function') video.fastSeek(pendingSeekTime);
+    else video.currentTime = pendingSeekTime;
+  });
+}
+
+function endScrub() {
+  if (!scrubbing) return;
+  if (seekFrame) {
+    cancelAnimationFrame(seekFrame);
+    seekFrame = 0;
+  }
+  const exactTime = Math.max(0, Math.min(Number($('seekBar').value) || pendingSeekTime,
+    Number.isFinite(video.duration) ? video.duration : duration));
+  const shouldResume = resumeAfterScrub;
+  pendingSeekTime = exactTime;
+  scrubbing = false;
+  resumeAfterScrub = false;
+  video.currentTime = exactTime;
+  forceRedraw = true;
+  syncTransport();
+  if (shouldResume) {
+    video.play().catch(() => setStatus('Позиция выбрана. Нажми «Продолжить» для воспроизведения.'));
+  }
+}
+
+$('playPause').addEventListener('click', async () => {
+  if (!videoAvailable) return;
+  if (video.paused) {
+    try { await video.play(); }
+    catch (_) { setStatus('Браузер заблокировал воспроизведение. Нажми ещё раз.'); }
+  } else {
+    video.pause();
+  }
+  syncTransport();
+});
+
+$('restartPreview').addEventListener('click', async () => {
+  if (!videoAvailable) return;
+  const wasPlaying = !video.paused;
+  video.currentTime = 0;
+  forceRedraw = true;
+  if (wasPlaying) {
+    try { await video.play(); } catch (_) {}
+  }
+  syncTransport();
+});
+
+$('seekBar').addEventListener('pointerdown', beginScrub);
+$('seekBar').addEventListener('keydown', beginScrub);
+$('seekBar').addEventListener('input', () => {
+  if (!scrubbing) beginScrub();
+  scheduleScrubSeek();
+});
+$('seekBar').addEventListener('change', endScrub);
+$('seekBar').addEventListener('pointerup', endScrub);
+$('seekBar').addEventListener('pointercancel', endScrub);
+$('seekBar').addEventListener('keyup', endScrub);
+
+video.addEventListener('play', syncTransport);
+video.addEventListener('pause', syncTransport);
+video.addEventListener('timeupdate', syncTransport);
+
 video.addEventListener('seeked', () => { forceRedraw = true; });
 video.addEventListener('loadeddata', () => { forceRedraw = true; });
 video.addEventListener('loadedmetadata', () => {
@@ -167,7 +277,8 @@ video.addEventListener('loadedmetadata', () => {
   updateControls();
 });
 video.addEventListener('ended', async () => {
-  if (!exporting) { video.currentTime = 0; try { await video.play(); } catch (_) {} }
+  if (!exporting && !scrubbing) { video.currentTime = 0; try { await video.play(); } catch (_) {} }
+  syncTransport();
 });
 
 async function loadFFmpeg() {
@@ -273,6 +384,7 @@ async function loadBackgroundVideo() {
   });
 
   videoAvailable = true;
+  syncTransport();
   duration = Math.min(25, video.duration || 18.4);
   $('duration').value = duration;
   forceRedraw = true;
