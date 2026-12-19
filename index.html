@@ -6,7 +6,10 @@
 <meta name="theme-color" content="#090d15">
 <meta name="description" content="Создание телевизионных заставок ТН с редактируемыми надписями и экспортом MP4.">
 <title>ТН — генератор заставок</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">\n<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
@@ -30,20 +33,21 @@
     <select id="font">
       <option value="&quot;Avenir Next&quot;, Avenir, Manrope, Arial, sans-serif">Avenir Next / Manrope</option>
       <option value="Arial, sans-serif">Arial</option>
-      <option value="Manrope, Arial, sans-serif">Manrope</option>\n      <option value="Montserrat, Arial, sans-serif">Montserrat</option>
+      <option value="Manrope, Arial, sans-serif">Manrope</option>
+      <option value="Montserrat, Arial, sans-serif">Montserrat</option>
       <option value="Trebuchet MS, sans-serif">Trebuchet MS</option>
     </select>
   </label>
-  <label>Размер верхнего текста <output id="topSizeVal">62</output><input type="range" id="topSize" min="28" max="72" value="62"></label>
-  <label>Размер главного слова <output id="mainSizeVal">112</output><input type="range" id="mainSize" min="64" max="160" value="112"></label>
-  <label>Размер нижнего текста <output id="bottomSizeVal">52</output><input type="range" id="bottomSize" min="24" max="68" value="52"></label>
+  <label>Размер верхнего текста <output id="topSizeVal">54</output><input type="range" id="topSize" min="28" max="72" value="54"></label>
+  <label>Размер главного слова <output id="mainSizeVal">104</output><input type="range" id="mainSize" min="64" max="160" value="104"></label>
+  <label>Размер нижнего текста <output id="bottomSizeVal">48</output><input type="range" id="bottomSize" min="24" max="68" value="48"></label>
   <label>Длительность ролика <output id="durationVal">18.4</output> сек.<input type="range" id="duration" min="5" max="25" step="0.2" value="18.4"></label>
   <div class="separator"></div>
   <div class="section-title">ЭКСПОРТ</div>
   <button id="preview" class="secondary" type="button">↻ Перезапустить предпросмотр</button>
   <button id="export" class="primary" type="button">СОЗДАТЬ MP4</button>
   <div id="status" class="status">Готово. Меняй текст — предпросмотр обновится автоматически.</div>
-  <p class="hint">Первый экспорт загрузит FFmpeg из CDN. Экспорт выполняется прямо в браузере. Используется Avenir Next, если он установлен; иначе загружается Manrope.</p>
+  <p class="hint">Первый экспорт загрузит FFmpeg из CDN. Экспорт выполняется прямо в браузере. Начертания: Avenir Next Medium / Heavy / Ultra Light; если Avenir Next отсутствует, используется Manrope 500 / 800 / 200.</p>
 </aside>
 <section class="stage">
   <div class="stage-head">
@@ -56,6 +60,6 @@
 </section>
 </main>
 <footer><span>ТН INTRO STUDIO</span><span>GitHub Pages · статический сайт</span></footer>
-<script type="module" src="app.js?v=20261219-6"></script>
+<script type="module" src="app.js?v=20261220-1"></script>
 </body>
 </html>
