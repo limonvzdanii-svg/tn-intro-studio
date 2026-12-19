@@ -58,11 +58,20 @@
     <span class="resolution">FULL HD · 16:9</span>
   </div>
   <div class="preview-wrap"><canvas id="previewCanvas" width="1920" height="1080"></canvas></div>
+  <div class="transport" aria-label="Управление предпросмотром">
+    <button id="playPause" class="transport-button" type="button" disabled>▶ Воспроизвести</button>
+    <div class="seek-control">
+      <span id="positionTime" class="transport-time">00:00</span>
+      <input id="seekBar" type="range" min="0" max="18.4" step="0.01" value="0" aria-label="Перемотка видео" disabled>
+      <span id="durationTime" class="transport-time">00:18</span>
+    </div>
+    <button id="restartPreview" class="transport-button transport-restart" type="button" disabled>↺ В начало</button>
+  </div>
   <div class="stage-foot"><span>Оригинальный движущийся фон · пустая стеклянная плашка</span><span id="clock">00:00 / 00:18</span></div>
   <video id="backgroundVideo" muted playsinline preload="auto"></video>
 </section>
 </main>
 <footer><span>ТН INTRO STUDIO</span><span>GitHub Pages · статический сайт</span></footer>
-<script type="module" src="app.js?v=20261220-4"></script>
+<script type="module" src="app.js?v=20261220-5"></script>
 </body>
 </html>
