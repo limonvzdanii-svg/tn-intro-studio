@@ -133,7 +133,7 @@ function updateClock(seconds) {
 function previewLoop() {
   if (exporting) return;
   const t = videoAvailable ? video.currentTime : 12;
-  if (forceRedraw || !videoAvailable || t !== lastPreviewRenderTime) {
+  if (forceRedraw || (videoAvailable && t !== lastPreviewRenderTime)) {
     draw(t);
     lastPreviewRenderTime = t;
     forceRedraw = false;
