@@ -21,12 +21,12 @@ function setTracking(px) {
 
 // Calibrate the three original phrases to their measured pixel widths.
 // Edited phrases keep their proportions and are only reduced when necessary.
-function textScale(text, weight, size, tracking, maxWidth, referenceText, referenceWidth) {
+function textScale(text, weight, size, tracking, maxWidth, referenceText, referenceWidth, referenceSize) {
   ctx.font = weight + ' ' + size + 'px ' + fontFamily();
   setTracking(tracking);
   const naturalWidth = Math.max(1, ctx.measureText(text || ' ').width);
 
-  if (text === referenceText && referenceWidth) {
+  if (text === referenceText && referenceWidth && size === referenceSize) {
     return referenceWidth / naturalWidth;
   }
   return Math.min(1, maxWidth / naturalWidth);
@@ -67,7 +67,7 @@ function draw(seconds = videoAvailable ? (video.currentTime || 0) : 12) {
 
   if (mainProgress > 0 && main) {
     const size = Number($('mainSize').value);
-    const scaleX = textScale(main, '800', size, 1.5, 552, 'НОВОСТИ', 552);
+    const scaleX = textScale(main, '800', size, 1.5, 552, 'НОВОСТИ', 552, 104);
 
     ctx.save();
     ctx.globalAlpha = mainProgress;
@@ -96,7 +96,7 @@ function draw(seconds = videoAvailable ? (video.currentTime || 0) : 12) {
 
     if (top) {
       const size = Number($('topSize').value);
-      const scaleX = textScale(top, '500', size, 2.0, 476, 'теледрочерские', 476);
+      const scaleX = textScale(top, '500', size, 2.0, 476, 'теледрочерские', 476, 54);
 
       ctx.save();
       ctx.translate(W / 2, 439 + (1 - captionProgress) * 13);
@@ -110,7 +110,7 @@ function draw(seconds = videoAvailable ? (video.currentTime || 0) : 12) {
 
     if ($('showBottom').checked && bottom) {
       const size = Number($('bottomSize').value);
-      const scaleX = textScale(bottom, '200', size, 1.1, 408, 'Итоговый выпуск', 408);
+      const scaleX = textScale(bottom, '200', size, 1.1, 408, 'Итоговый выпуск', 408, 48);
 
       ctx.save();
       ctx.translate(W / 2, 657 + (1 - captionProgress) * 13);
